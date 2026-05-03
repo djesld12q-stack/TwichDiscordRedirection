@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Discord · Авторизація</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:        #0a0a0f;
+    --surface:   #111118;
+    --border:    #1e1e2e;
+    --accent:    #5865F2;
+    --accent2:   #7289da;
+    --twitch:    #9146FF;
+    --success:   #23d18b;
+    --warn:      #f0a500;
+    --error:     #ed4245;
+    --text:      #e8e8f0;
+    --muted:     #5a5a7a;
+    --mono:      'Space Mono', monospace;
+    --sans:      'Syne', sans-serif;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    overflow: hidden;
+  }
+
+  /* ── Background grid ── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      linear-gradient(rgba(88,101,242,.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(88,101,242,.04) 1px, transparent 1px);
+    background-size: 48px 48px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── Glowing orbs ── */
+  .orb {
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(120px);
+    pointer-events: none;
+    z-index: 0;
+    animation: drift 12s ease-in-out infinite alternate;
+  }
+  .orb-1 {
+    width: 500px; height: 500px;
+    background: rgba(88,101,242,.18);
+    top: -150px; left: -100px;
+    animation-delay: 0s;
+  }
+  .orb-2 {
+    width: 400px; height: 400px;
+    background: rgba(145,70,255,.12);
+    bottom: -100px; right: -80px;
+    animation-delay: -5s;
+  }
+  .orb-3 {
+    width: 300px; height: 300px;
+    background: rgba(35,209,139,.08);
+    top: 40%; left: 55%;
+    animation-delay: -9s;
+  }
+  @keyframes drift {
+    from { transform: translate(0,0) scale(1); }
+    to   { transform: translate(30px, 20px) scale(1.05); }
+  }
+
+  /* ── Layout ── */
+  .wrap {
+    position: relative; z-index: 1;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    min-height: 100vh;
+    padding: 2rem;
+  }
+
+  .card {
+    width: 100%; max-width: 520px;
+    background: rgba(17,17,24,.85);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    backdrop-filter: blur(20px);
+    overflow: hidden;
+    box-shadow: 0 0 0 1px rgba(88,101,242,.08),
+                0 32px 80px rgba(0,0,0,.6);
+    animation: slideUp .5s cubic-bezier(.22,1,.36,1) both;
+  }
+  @keyframes slideUp {
+    from { opacity:0; transform: translateY(24px); }
+    to   { opacity:1; transform: translateY(0); }
+  }
+
+  /* ── Header bar ── */
+  .card-header {
+    display: flex; align-items: center; gap: 12px;
+    padding: 18px 24px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(88,101,242,.06);
+  }
+  .discord-logo {
+    width: 28px; height: 28px; flex-shrink: 0;
+  }
+  .header-title {
+    font-size: .75rem; font-weight: 700;
+    letter-spacing: .12em; text-transform: uppercase;
+    color: var(--accent2);
+    font-family: var(--mono);
+  }
+  .header-dot {
+    margin-left: auto;
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--success);
+    box-shadow: 0 0 8px var(--success);
+    animation: pulse 2s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%,100% { opacity:1; transform:scale(1); }
+    50%      { opacity:.6; transform:scale(.8); }
+  }
+
+  /* ── Body ── */
+  .card-body { padding: 32px 28px; }
+
+  /* ── State: loading ── */
+  #state-loading { text-align: center; }
+  .spinner {
+    display: inline-block;
+    width: 44px; height: 44px;
+    border: 3px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin .8s linear infinite;
+    margin-bottom: 20px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-title {
+    font-size: 1.1rem; font-weight: 700;
+    margin-bottom: 6px;
+  }
+  .loading-sub {
+    font-size: .82rem; color: var(--muted);
+    font-family: var(--mono);
+  }
+
+  /* ── State: success ── */
+  #state-success { display:none; }
+  .check-wrap {
+    display: flex; justify-content: center;
+    margin-bottom: 22px;
+  }
+  .check-circle {
+    width: 56px; height: 56px;
+    border-radius: 50%;
+    background: rgba(35,209,139,.12);
+    border: 2px solid var(--success);
+    display: flex; align-items: center; justify-content: center;
+    animation: popIn .4s cubic-bezier(.34,1.56,.64,1) both;
+  }
+  @keyframes popIn {
+    from { opacity:0; transform:scale(.4); }
+    to   { opacity:1; transform:scale(1); }
+  }
+  .check-circle svg { width:26px; height:26px; }
+  .success-title {
+    font-size: 1.25rem; font-weight: 800;
+    text-align: center; margin-bottom: 6px;
+  }
+  .success-sub {
+    text-align: center;
+    font-size: .82rem; color: var(--muted);
+    font-family: var(--mono);
+    margin-bottom: 24px;
+  }
+
+  /* ── Token box ── */
+  .token-label {
+    font-size: .65rem; font-weight: 700;
+    letter-spacing: .1em; text-transform: uppercase;
+    color: var(--muted); margin-bottom: 6px;
+    font-family: var(--mono);
+  }
+  .token-box {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin-bottom: 10px;
+    position: relative;
+  }
+  .token-value {
+    font-family: var(--mono);
+    font-size: .78rem;
+    color: var(--accent2);
+    word-break: break-all;
+    line-height: 1.6;
+    padding-right: 36px;
+  }
+  .copy-btn {
+    position: absolute; top: 10px; right: 10px;
+    background: rgba(88,101,242,.15);
+    border: 1px solid rgba(88,101,242,.3);
+    border-radius: 6px;
+    color: var(--accent2);
+    cursor: pointer;
+    padding: 4px 7px;
+    font-size: .7rem;
+    font-family: var(--mono);
+    transition: all .15s;
+    white-space: nowrap;
+  }
+  .copy-btn:hover { background: rgba(88,101,242,.3); }
+  .copy-btn.copied { color: var(--success); border-color: var(--success); }
+
+  /* ── Info rows ── */
+  .info-grid {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 8px; margin-bottom: 22px;
+  }
+  .info-chip {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+  }
+  .chip-label {
+    font-size: .6rem; font-weight: 700;
+    letter-spacing: .1em; text-transform: uppercase;
+    color: var(--muted); font-family: var(--mono);
+    margin-bottom: 3px;
+  }
+  .chip-value {
+    font-size: .82rem; font-weight: 700;
+    font-family: var(--mono);
+    color: var(--text);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  /* ── Bot command box ── */
+  .cmd-box {
+    background: rgba(88,101,242,.06);
+    border: 1px solid rgba(88,101,242,.2);
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin-bottom: 8px;
+  }
+  .cmd-label {
+    font-size: .65rem; font-weight: 700;
+    letter-spacing: .1em; text-transform: uppercase;
+    color: var(--accent2); font-family: var(--mono);
+    margin-bottom: 8px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .cmd-label::before {
+    content: '';
+    display: inline-block;
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+  .cmd-text {
+    font-family: var(--mono);
+    font-size: .8rem;
+    color: var(--text);
+    line-height: 1.5;
+  }
+  .cmd-text .cmd-name { color: var(--accent2); }
+  .cmd-text .cmd-arg  { color: var(--twitch); }
+  .cmd-text .cmd-val  { color: var(--success); word-break: break-all; }
+
+  /* ── State: error ── */
+  #state-error { display:none; text-align:center; }
+  .error-icon {
+    font-size: 2.5rem; margin-bottom: 14px;
+    animation: shake .4s ease both;
+  }
+  @keyframes shake {
+    0%,100%{transform:translateX(0)}
+    25%{transform:translateX(-6px)}
+    75%{transform:translateX(6px)}
+  }
+  .error-title {
+    font-size: 1.1rem; font-weight: 800; margin-bottom: 6px;
+    color: var(--error);
+  }
+  .error-sub {
+    font-size: .82rem; color: var(--muted);
+    font-family: var(--mono); line-height: 1.6;
+  }
+
+  /* ── Footer ── */
+  .card-footer {
+    padding: 14px 24px;
+    border-top: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    background: rgba(0,0,0,.2);
+  }
+  .footer-brand {
+    font-size: .7rem; font-family: var(--mono);
+    color: var(--muted);
+  }
+  .footer-brand span { color: var(--twitch); }
+  .close-hint {
+    font-size: .7rem; font-family: var(--mono);
+    color: var(--muted);
+  }
+  #countdown { color: var(--accent2); font-weight: 700; }
+
+  /* ── No params state ── */
+  #state-noparams { display:none; text-align:center; }
+  .noparams-icon { font-size:2.5rem; margin-bottom:14px; }
+  .noparams-title { font-size:1.1rem; font-weight:800; margin-bottom:6px; }
+  .noparams-sub { font-size:.82rem; color:var(--muted); font-family:var(--mono); }
+</style>
+</head>
+<body>
+
+<!-- Ambient orbs -->
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+<div class="orb orb-3"></div>
+
+<div class="wrap">
+  <div class="card">
+
+    <!-- Header -->
+    <div class="card-header">
+      <!-- Discord logo SVG -->
+      <svg class="discord-logo" viewBox="0 0 127.14 96.36" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M107.7,8.07A105.15,105.15,0,0,0,81.47,0a72.06,72.06,0,0,0-3.36,6.83A97.68,97.68,0,0,0,49,6.83,72.37,72.37,0,0,0,45.64,0,105.89,105.89,0,0,0,19.39,8.09C2.79,32.65-1.71,56.6.54,80.21h0A105.73,105.73,0,0,0,32.71,96.36,77.7,77.7,0,0,0,39.6,85.25a68.42,68.42,0,0,1-10.85-5.18c.91-.66,1.8-1.34,2.66-2a75.57,75.57,0,0,0,64.32,0c.87.71,1.76,1.39,2.66,2a68.68,68.68,0,0,1-10.87,5.19,77,77,0,0,0,6.89,11.1A105.25,105.25,0,0,0,126.6,80.22h0C129.24,52.84,122.09,29.11,107.7,8.07ZM42.45,65.69C36.18,65.69,31,60,31,53s5-12.74,11.43-12.74S54,46,53.89,53,48.84,65.69,42.45,65.69Zm42.24,0C78.41,65.69,73.25,60,73.25,53s5-12.74,11.44-12.74S96.23,46,96.12,53,91.08,65.69,84.69,65.69Z" fill="#5865F2"/>
+      </svg>
+      <span class="header-title">Discord OAuth2 · Redirect</span>
+      <div class="header-dot"></div>
+    </div>
+
+    <!-- Body -->
+    <div class="card-body">
+
+      <!-- Loading -->
+      <div id="state-loading">
+        <div class="spinner"></div>
+        <div class="loading-title">Обробка авторизації…</div>
+        <div class="loading-sub">зчитуємо параметри з URL</div>
+      </div>
+
+      <!-- Success -->
+      <div id="state-success">
+        <div class="check-wrap">
+          <div class="check-circle">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#23d18b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12"/>
+            </svg>
+          </div>
+        </div>
+        <div class="success-title">Авторизація успішна! 🎉</div>
+        <div class="success-sub" id="success-sub">код отримано</div>
+
+        <!-- Code box -->
+        <div id="code-section" style="display:none">
+          <div class="token-label">Authorization Code</div>
+          <div class="token-box">
+            <div class="token-value" id="code-val"></div>
+            <button class="copy-btn" onclick="copyVal('code-val', this)">copy</button>
+          </div>
+        </div>
+
+        <!-- Token box (якщо є access_token) -->
+        <div id="token-section" style="display:none; margin-top:10px;">
+          <div class="token-label">Access Token</div>
+          <div class="token-box">
+            <div class="token-value" id="token-val"></div>
+            <button class="copy-btn" onclick="copyVal('token-val', this)">copy</button>
+          </div>
+        </div>
+
+        <!-- Info chips -->
+        <div class="info-grid" id="info-grid" style="margin-top:14px;"></div>
+
+        <!-- Bot command -->
+        <div class="cmd-box" id="cmd-box" style="display:none;">
+          <div class="cmd-label">Команда для бота</div>
+          <div class="cmd-text" id="cmd-text"></div>
+        </div>
+      </div>
+
+      <!-- Error -->
+      <div id="state-error">
+        <div class="error-icon">⚠️</div>
+        <div class="error-title" id="error-title">Помилка авторизації</div>
+        <div class="error-sub" id="error-sub"></div>
+      </div>
+
+      <!-- No params -->
+      <div id="state-noparams">
+        <div class="noparams-icon">🔗</div>
+        <div class="noparams-title">Redirect Page готова</div>
+        <div class="noparams-sub">
+          Ця сторінка обробляє Discord OAuth2 redirect.<br>
+          Додай її URL у Discord Developer Portal → OAuth2 → Redirects.
+        </div>
+      </div>
+
+    </div><!-- /card-body -->
+
+    <!-- Footer -->
+    <div class="card-footer">
+      <div class="footer-brand">Twitch Stream Announcer · <span>bot</span></div>
+      <div class="close-hint" id="footer-hint">—</div>
+    </div>
+
+  </div><!-- /card -->
+</div><!-- /wrap -->
+
+<script>
+// ── Helpers ──────────────────────────────────────────────────────────────────
+function show(id) {
+  ['state-loading','state-success','state-error','state-noparams'].forEach(s => {
+    document.getElementById(s).style.display = s === id ? '' : 'none';
+  });
+}
+
+function copyVal(elId, btn) {
+  const text = document.getElementById(elId).textContent.trim();
+  navigator.clipboard.writeText(text).then(() => {
+    btn.textContent = 'copied!';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'copy'; btn.classList.remove('copied'); }, 2000);
+  });
+}
+
+function addChip(label, value, color) {
+  const grid = document.getElementById('info-grid');
+  const chip = document.createElement('div');
+  chip.className = 'info-chip';
+  chip.innerHTML = `<div class="chip-label">${label}</div>
+    <div class="chip-value" style="${color ? 'color:'+color : ''}">${value}</div>`;
+  grid.appendChild(chip);
+}
+
+function startCountdown(sec) {
+  const el = document.getElementById('countdown');
+  const hint = document.getElementById('footer-hint');
+  if (!el) return;
+  hint.innerHTML = `Закрити через <span id="countdown">${sec}</span>с`;
+  const iv = setInterval(() => {
+    sec--;
+    const c = document.getElementById('countdown');
+    if (!c) { clearInterval(iv); return; }
+    if (sec <= 0) { clearInterval(iv); window.close(); hint.textContent = 'можна закрити вкладку'; return; }
+    c.textContent = sec;
+  }, 1000);
+}
+
+// ── Main logic ────────────────────────────────────────────────────────────────
+(function() {
+  // Парсимо і query string і hash fragment (Discord іноді кладе token у hash)
+  const qp = new URLSearchParams(window.location.search);
+  const hp = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+
+  const code         = qp.get('code');
+  const error        = qp.get('error');
+  const errorDesc    = qp.get('error_description');
+  const state        = qp.get('state');
+  const guildId      = qp.get('guild_id');
+  const permissions  = qp.get('permissions');
+  const accessToken  = hp.get('access_token') || qp.get('access_token');
+  const tokenType    = hp.get('token_type')   || qp.get('token_type');
+  const scope        = hp.get('scope')        || qp.get('scope');
+  const expiresIn    = hp.get('expires_in')   || qp.get('expires_in');
+
+  // ── Error ──
+  if (error) {
+    show('state-error');
+    document.getElementById('error-title').textContent =
+      error === 'access_denied' ? 'Доступ відхилено' : `Помилка: ${error}`;
+    document.getElementById('error-sub').textContent =
+      errorDesc ? decodeURIComponent(errorDesc.replace(/\+/g,' ')) : 'Авторизацію скасовано або виникла помилка.';
+    document.getElementById('footer-hint').textContent = 'можна закрити вкладку';
+    return;
+  }
+
+  // ── No params ──
+  if (!code && !accessToken) {
+    show('state-noparams');
+    document.getElementById('footer-hint').textContent = 'очікую redirect...';
+    return;
+  }
+
+  // ── Success ──
+  show('state-success');
+
+  // Authorization Code
+  if (code) {
+    document.getElementById('code-section').style.display = '';
+    document.getElementById('code-val').textContent = code;
+    document.getElementById('success-sub').textContent = 'authorization code отримано · використай команду нижче';
+
+    // Bot command
+    const cmdBox  = document.getElementById('cmd-box');
+    const cmdText = document.getElementById('cmd-text');
+    cmdBox.style.display = '';
+    cmdText.innerHTML =
+      `<span class="cmd-name">/setup_tokens</span> ` +
+      `<span class="cmd-arg">twitch_token:</span><span class="cmd-val">${code}</span>`;
+  }
+
+  // Access Token (implicit flow / token у hash)
+  if (accessToken) {
+    document.getElementById('token-section').style.display = '';
+    document.getElementById('token-val').textContent = accessToken;
+    if (!code) {
+      document.getElementById('success-sub').textContent = 'access token отримано · скопіюй і встав у бота';
+      const cmdBox  = document.getElementById('cmd-box');
+      const cmdText = document.getElementById('cmd-text');
+      cmdBox.style.display = '';
+      cmdText.innerHTML =
+        `<span class="cmd-name">/setup_tokens</span> ` +
+        `<span class="cmd-arg">twitch_token:</span><span class="cmd-val">${accessToken}</span>`;
+    }
+  }
+
+  // Info chips
+  if (guildId)     addChip('Guild ID',    guildId,    '#7289da');
+  if (permissions) addChip('Permissions', permissions, null);
+  if (scope)       addChip('Scope', scope.replace(/ /g, ' · '), '#23d18b');
+  if (expiresIn)   addChip('Expires in', `${Math.round(expiresIn/3600)}г`, '#f0a500');
+  if (tokenType)   addChip('Token type', tokenType, null);
+  if (state)       addChip('State', state.slice(0,20)+(state.length>20?'…':''), null);
+
+  // Countdown to close
+  startCountdown(30);
+})();
+</script>
+</body>
+</html>
